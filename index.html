@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keuangan Keluarga Azzam & Lala</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* iOS 26 Liquid Glass Theme Specifications */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 0% 0%, #ffdde1 0%, #ee9ca7 50%, #c3cfe2 100%);
+            background-size: 200% 200%;
+            animation: liquidBackground 20s ease infinite;
+            color: #1d1d1f;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        @keyframes liquidBackground {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+            border-radius: 2.5rem; /* Extrac rounded for iOS style */
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.4);
+            outline: none;
+        }
+
+        /* Segmented Control iOS Style */
+        .segmented-control {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(15px);
+            border-radius: 2rem;
+            padding: 0.375rem;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+
+        .segment-button {
+            border-radius: 1.75rem;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .segment-button.active {
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            color: #000;
+            font-weight: 600;
+        }
+
+        /* iOS Sticker Emoji Avatar */
+        .sticker-avatar {
+            font-size: 7rem;
+            line-height: 1;
+            display: inline-block;
+            filter: drop-shadow(0 15px 20px rgba(0,0,0,0.25));
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+        }
+        
+        .sticker-card:hover .sticker-avatar {
+            transform: scale(1.15) translateY(-10px) rotate(3deg);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.15);
+            border-radius: 10px;
+        }
+
+        /* Smooth reveal animations */
+        .fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // --- MOCK INITIAL DATA ---
+        const initialTransactions = [
+            { id: 1, user: 'Azzam', type: 'Pemasukan', account: 'Pendapatan', amount: 8000000, desc: 'Gaji Bulanan', date: '2026-06-01' },
+            { id: 2, user: 'Lala', type: 'Pemasukan', account: 'Pendapatan', amount: 6500000, desc: 'Gaji Bulanan', date: '2026-06-02' },
+            { id: 3, user: 'Azzam', type: 'Pemasukan', account: 'Pendapatan Investasi', amount: 1500000, desc: 'Dividen Reksadana', date: '2026-06-05' },
+            { id: 4, user: 'Lala', type: 'Pengeluaran', account: 'Beban', amount: 2000000, desc: 'Belanja Dapur & Grocery', date: '2026-06-06' },
+            { id: 5, user: 'Azzam', type: 'Pengeluaran', account: 'Beban', amount: 1000000, desc: 'Bensin & Tol', date: '2026-06-08' },
+            { id: 6, user: 'Lala', type: 'Pemasukan', account: 'Utang', amount: 500000, desc: 'Pinjam ke Kakak (Utang)', date: '2026-06-10' },
+            { id: 7, user: 'Azzam', type: 'Pengeluaran', account: 'Piutang', amount: 300000, desc: 'Nalanganin temen (Piutang)', date: '2026-06-11' }
+        ];
+
+        // --- UTILS ---
+        const formatIDR = (num) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+        };
+
+        const calculateBalances = (txs) => {
+            let kas = 0;
+            let piutang = 0;
+            let utang = 0;
+            let pendapatan = 0;
+            let pendapatanInv = 0;
+            let beban = 0;
+
+            let arusMasuk = 0;
+            let arusKeluar = 0;
+
+            txs.forEach(tx => {
+                const amt = Number(tx.amount);
+                if (tx.type === 'Pemasukan') {
+                    kas += amt;
+                    arusMasuk += amt;
+                    if (tx.account === 'Pendapatan') pendapatan += amt;
+                    if (tx.account === 'Pendapatan Investasi') pendapatanInv += amt;
+                    if (tx.account === 'Piutang') piutang -= amt; // Terima pelunasan piutang
+                    if (tx.account === 'Utang') utang += amt; // Terima uang pinjaman
+                } else {
+                    kas -= amt;
+                    arusKeluar += amt;
+                    if (tx.account === 'Beban') beban += amt;
+                    if (tx.account === 'Piutang') piutang += amt; // Uang keluar untuk ngutangin orang
+                    if (tx.account === 'Utang') utang -= amt; // Uang keluar untuk bayar utang
+                }
+            });
+
+            // Ekuitas (Kekayaan Bersih) = Total Aset - Liabilitas = (Kas + Piutang) - Utang
+            const aset = kas + piutang;
+            const ekuitas = aset - utang; 
+            const labaBersih = (pendapatan + pendapatanInv) - beban; // Ini akan sama persis valuenya dgn ekuitas dlm model ini
+
+            return { kas, piutang, utang, pendapatan, pendapatanInv, beban, aset, ekuitas, labaBersih, arusMasuk, arusKeluar };
+        };
+
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [activeUser, setActiveUser] = useState(null); // null = Landing Page, 'Azzam' | 'Lala'
+            const [currentTab, setCurrentTab] = useState('input'); // input, buku, laba, neraca, arus
+            const [transactions, setTransactions] = useState(initialTransactions);
+
+            // --- COMPUTATIONS ---
+            const dataLala = useMemo(() => calculateBalances(transactions.filter(t => t.user === 'Lala')), [transactions]);
+            const dataAzzam = useMemo(() => calculateBalances(transactions.filter(t => t.user === 'Azzam')), [transactions]);
+
+            // --- RENDERING VIEWS ---
+
+            if (!activeUser) {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 fade-in-up">
+                        <div className="text-center mb-16">
+                            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 text-black/80 drop-shadow-sm">
+                                Siapa yang mau isi laporan hari ini?
+                            </h1>
+                            <p className="text-lg text-black/60 font-medium">Pilih profilmu untuk mulai mencatat keuangan bersama.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                            {/* Card Lala (Kiri) */}
+                            <button 
+                                onClick={() => setActiveUser('Lala')}
+                                className="glass-panel sticker-card flex flex-col items-center justify-center p-12 transition-all hover:bg-white/60 hover:shadow-2xl group"
+                            >
+                                <div className="mb-6 sticker-avatar">👩🏻‍p</div>
+                                <h2 className="text-2xl font-bold text-pink-600 tracking-tight">Lala Sayangnya Mas Azzam</h2>
+                                <p className="text-black/50 mt-2 font-medium">Masuk sebagai Lala</p>
+                            </button>
+
+                            {/* Card Azzam (Kanan) */}
+                            <button 
+                                onClick={() => setActiveUser('Azzam')}
+                                className="glass-panel sticker-card flex flex-col items-center justify-center p-12 transition-all hover:bg-white/60 hover:shadow-2xl group"
+                            >
+                                <div className="mb-6 sticker-avatar">👨🏻‍💻</div>
+                                <h2 className="text-2xl font-bold text-blue-600 tracking-tight">Mas Azzam Sayangnya Lala</h2>
+                                <p className="text-black/50 mt-2 font-medium">Masuk sebagai Azzam</p>
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 fade-in-up">
+                    <div className="max-w-6xl mx-auto space-y-8">
+                        
+                        {/* Header & Navigation */}
+                        <header className="glass-panel p-4 md:p-6 flex flex-col space-y-6">
+                            <div className="flex justify-between items-center">
+                                <div className="flex items-center space-x-4">
+                                    <div className="text-4xl drop-shadow-md">
+                                        {activeUser === 'Lala' ? '👩🏻‍p' : '👨🏻‍💻'}
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-black/50 uppercase tracking-wider">Sedang Aktif</p>
+                                        <h2 className="text-2xl font-bold">
+                                            {activeUser === 'Lala' ? 'Lala Sayangnya Mas Azzam' : 'Mas Azzam Sayangnya Lala'}
+                                        </h2>
+                                    </div>
+                                </div>
+                                <button 
+                                    onClick={() => setActiveUser(null)}
+                                    className="px-5 py-2.5 bg-black/5 hover:bg-black/10 rounded-full font-semibold transition-colors flex items-center space-x-2"
+                                >
+                                    <span>Ganti Profil</span>
+                                </button>
+                            </div>
+
+                            {/* Segmented Control Tabs */}
+                            <div className="segmented-control flex overflow-x-auto snap-x hide-scrollbar">
+                                {[
+                                    { id: 'input', label: '✍️ Input Transaksi' },
+                                    { id: 'buku', label: '📖 Buku Besar' },
+                                    { id: 'laba', label: '📈 Laba Rugi' },
+                                    { id: 'neraca', label: '⚖️ Neraca' },
+                                    { id: 'arus', label: '💸 Arus Kas' }
+                                ].map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setCurrentTab(tab.id)}
+                                        className={`segment-button whitespace-nowrap flex-1 py-3 px-6 text-sm font-medium snap-center ${currentTab === tab.id ? 'active' : 'text-black/60 hover:text-black/80'}`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </header>
+
+                        {/* Content Area */}
+                        <main className="fade-in-up">
+                            {currentTab === 'input' && <TabInput activeUser={activeUser} setTransactions={setTransactions} transactions={transactions} />}
+                            {currentTab === 'buku' && <TabBukuBesar dataLala={dataLala} dataAzzam={dataAzzam} />}
+                            {currentTab === 'laba' && <TabLabaRugi dataLala={dataLala} dataAzzam={dataAzzam} />}
+                            {currentTab === 'neraca' && <TabNeraca dataLala={dataLala} dataAzzam={dataAzzam} />}
+                            {currentTab === 'arus' && <TabArusKas dataLala={dataLala} dataAzzam={dataAzzam} />}
+                        </main>
+
+                    </div>
+                </div>
+            );
+        };
+
+        // ================= COMPONENTS UNTUK TAB =================
+
+        // 1. INPUT TRANSAKSI
+        const TabInput = ({ activeUser, setTransactions, transactions }) => {
+            const [form, setForm] = useState({
+                type: 'Pengeluaran',
+                account: 'Beban',
+                amount: '',
+                desc: '',
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            const accountOptions = {
+                'Pemasukan': ['Pendapatan', 'Pendapatan Investasi', 'Piutang', 'Utang'],
+                'Pengeluaran': ['Beban', 'Piutang', 'Utang']
+            };
+
+            const handleTypeChange = (e) => {
+                const newType = e.target.value;
+                setForm({ ...form, type: newType, account: accountOptions[newType][0] });
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if(!form.amount || !form.desc) return alert("Nominal dan keterangan harus diisi!");
+                
+                const newTx = {
+                    id: Date.now(),
+                    user: activeUser,
+                    type: form.type,
+                    account: form.account,
+                    amount: Number(form.amount),
+                    desc: form.desc,
+                    date: form.date
+                };
+                
+                setTransactions([newTx, ...transactions]);
+                setForm({ ...form, amount: '', desc: '' }); // reset form
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Form Kiri */}
+                    <div className="glass-panel p-8 lg:col-span-1">
+                        <h3 className="text-xl font-bold mb-6 flex items-center"><span className="mr-2">📝</span> Catat Transaksi</h3>
+                        <form onSubmit={handleSubmit} className="space-y-5">
+                            
+                            <div>
+                                <label className="block text-sm font-semibold text-black/70 mb-2">Tipe Transaksi</label>
+                                <div className="flex bg-white/40 p-1 rounded-2xl border border-white/50">
+                                    <button type="button" onClick={() => handleTypeChange({target:{value:'Pemasukan'}})} className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${form.type === 'Pemasukan' ? 'bg-green-400 text-white shadow-md' : 'text-black/60'}`}>Pemasukan</button>
+                                    <button type="button" onClick={() => handleTypeChange({target:{value:'Pengeluaran'}})} className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${form.type === 'Pengeluaran' ? 'bg-red-400 text-white shadow-md' : 'text-black/60'}`}>Pengeluaran</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-black/70 mb-2">Kategori Akun</label>
+                                <select className="glass-input w-full p-3 font-medium text-black/80 appearance-none" value={form.account} onChange={e => setForm({...form, account: e.target.value})}>
+                                    {accountOptions[form.type].map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-black/70 mb-2">Nominal (Rp)</label>
+                                <input type="number" className="glass-input w-full p-3 font-bold text-black/80 text-lg" placeholder="0" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} required />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-black/70 mb-2">Sumber / Untuk Apa?</label>
+                                <input type="text" className="glass-input w-full p-3 font-medium text-black/80" placeholder="Misal: Gaji / Beli Galon" value={form.desc} onChange={e => setForm({...form, desc: e.target.value})} required />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-black/70 mb-2">Tanggal</label>
+                                <input type="date" className="glass-input w-full p-3 font-medium text-black/80" value={form.date} onChange={e => setForm({...form, date: e.target.value})} required />
+                            </div>
+
+                            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-transform transform active:scale-95">
+                                Simpan Transaksi {activeUser}
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* History Kanan */}
+                    <div className="glass-panel p-8 lg:col-span-2 flex flex-col h-full max-h-[700px]">
+                        <h3 className="text-xl font-bold mb-6 flex items-center"><span className="mr-2">🕰</span> Riwayat Transaksi Gabungan</h3>
+                        <div className="overflow-y-auto pr-2 space-y-3 flex-1 hide-scrollbar">
+                            {transactions.map(tx => (
+                                <div key={tx.id} className="bg-white/40 border border-white/60 p-4 rounded-2xl flex items-center justify-between hover:bg-white/60 transition-colors">
+                                    <div className="flex items-center space-x-4">
+                                        <div className={`text-3xl filter drop-shadow-sm`}>
+                                            {tx.user === 'Lala' ? '👩🏻' : '👨🏻'}
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-black/90">{tx.desc}</p>
+                                            <div className="flex items-center text-xs text-black/60 font-medium space-x-2 mt-1">
+                                                <span className="bg-white/50 px-2 py-0.5 rounded-md">{tx.account}</span>
+                                                <span>•</span>
+                                                <span>{tx.date}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className={`font-bold text-lg ${tx.type === 'Pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
+                                        {tx.type === 'Pemasukan' ? '+' : '-'}{formatIDR(tx.amount)}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- KOMPONEN BANTUAN UNTUK LAPORAN SIDE-BY-SIDE ---
+        const ReportRow = ({ label, valLala, valAzzam, isBold = false, isHeader = false }) => (
+            <div className={`flex justify-between items-center py-4 border-b border-black/5 last:border-0 ${isHeader ? 'pb-2 border-b-2 border-black/10' : ''}`}>
+                <div className={`flex-1 text-center font-bold tracking-tight text-pink-600 ${isHeader ? 'text-sm uppercase' : (isBold ? 'text-xl' : 'text-base')}`}>
+                    {isHeader ? '👩🏻 Lala' : formatIDR(valLala)}
+                </div>
+                <div className={`flex-1 text-center text-black/50 ${isHeader ? 'text-xs uppercase font-bold tracking-widest' : (isBold ? 'font-bold text-black/80' : 'font-medium text-sm')}`}>
+                    {label}
+                </div>
+                <div className={`flex-1 text-center font-bold tracking-tight text-blue-600 ${isHeader ? 'text-sm uppercase' : (isBold ? 'text-xl' : 'text-base')}`}>
+                    {isHeader ? '👨🏻 Azzam' : formatIDR(valAzzam)}
+                </div>
+            </div>
+        );
+
+        // 2. BUKU BESAR
+        const TabBukuBesar = ({ dataLala, dataAzzam }) => {
+            const accounts = [
+                { key: 'kas', label: 'Saldo Kas (Tunai/Bank)' },
+                { key: 'piutang', label: 'Piutang (Uang di Orang)' },
+                { key: 'utang', label: 'Utang (Pinjaman)' },
+                { key: 'pendapatan', label: 'Pendapatan Rutin' },
+                { key: 'pendapatanInv', label: 'Pendapatan Investasi' },
+                { key: 'beban', label: 'Beban / Pengeluaran' }
+            ];
+
+            return (
+                <div className="glass-panel p-6 md:p-10">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-extrabold tracking-tight">Buku Besar Akun</h2>
+                        <p className="text-black/50 font-medium mt-2">Ringkasan saldo per kategori akun secara berdampingan.</p>
+                    </div>
+
+                    <div className="bg-white/30 rounded-3xl p-6 border border-white/50">
+                        <ReportRow isHeader={true} label="NAMA AKUN" />
+                        <div className="space-y-2 mt-4">
+                            {accounts.map(acc => (
+                                <ReportRow key={acc.key} label={acc.label} valLala={dataLala[acc.key]} valAzzam={dataAzzam[acc.key]} isBold={acc.key === 'kas'} />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. LABA RUGI
+        const TabLabaRugi = ({ dataLala, dataAzzam }) => {
+            return (
+                <div className="glass-panel p-6 md:p-10">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-extrabold tracking-tight">Laporan Laba Rugi</h2>
+                        <p className="text-black/50 font-medium mt-2">Menghitung surplus/defisit dari pendapatan vs pengeluaran.</p>
+                    </div>
+
+                    <div className="space-y-6">
+                        <div className="bg-white/30 rounded-3xl p-6 border border-white/50">
+                            <ReportRow isHeader={true} label="PENDAPATAN" />
+                            <ReportRow label="Pendapatan Pekerjaan" valLala={dataLala.pendapatan} valAzzam={dataAzzam.pendapatan} />
+                            <ReportRow label="Pendapatan Investasi" valLala={dataLala.pendapatanInv} valAzzam={dataAzzam.pendapatanInv} />
+                            <div className="mt-4 pt-4 border-t-2 border-black/10">
+                                <ReportRow label="TOTAL PENDAPATAN" valLala={dataLala.pendapatan + dataLala.pendapatanInv} valAzzam={dataAzzam.pendapatan + dataAzzam.pendapatanInv} isBold={true} />
+                            </div>
+                        </div>
+
+                        <div className="bg-white/30 rounded-3xl p-6 border border-white/50">
+                            <ReportRow isHeader={true} label="BEBAN / PENGELUARAN" />
+                            <ReportRow label="Total Pengeluaran" valLala={dataLala.beban} valAzzam={dataAzzam.beban} />
+                            <div className="mt-4 pt-4 border-t-2 border-black/10">
+                                <ReportRow label="TOTAL BEBAN" valLala={dataLala.beban} valAzzam={dataAzzam.beban} isBold={true} />
+                            </div>
+                        </div>
+
+                        <div className="bg-black/80 rounded-3xl p-6 border border-white/20 shadow-2xl transform hover:scale-[1.01] transition-transform text-white">
+                            <div className="flex justify-between items-center">
+                                <div className="flex-1 text-center font-bold text-2xl text-pink-300">{formatIDR(dataLala.labaBersih)}</div>
+                                <div className="flex-1 text-center font-black tracking-widest text-white/50 text-sm">LABA BERSIH</div>
+                                <div className="flex-1 text-center font-bold text-2xl text-blue-300">{formatIDR(dataAzzam.labaBersih)}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. NERACA
+        const TabNeraca = ({ dataLala, dataAzzam }) => {
+            return (
+                <div className="glass-panel p-6 md:p-10">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-extrabold tracking-tight">Posisi Keuangan (Neraca)</h2>
+                        <p className="text-black/50 font-medium mt-2">Keseimbangan antara Aset, Utang, dan Kekayaan Bersih (Ekuitas).</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        {/* ASET */}
+                        <div className="bg-white/30 rounded-3xl p-6 border border-white/50">
+                            <h3 className="text-center font-black tracking-widest text-black/40 text-sm mb-6 border-b-2 border-black/10 pb-2">ASET (HARTA)</h3>
+                            <ReportRow isHeader={true} label="" />
+                            <ReportRow label="Kas (Tunai/Bank)" valLala={dataLala.kas} valAzzam={dataAzzam.kas} />
+                            <ReportRow label="Piutang" valLala={dataLala.piutang} valAzzam={dataAzzam.piutang} />
+                            <div className="mt-6 pt-4 border-t-2 border-black/10">
+                                <ReportRow label="TOTAL ASET" valLala={dataLala.aset} valAzzam={dataAzzam.aset} isBold={true} />
+                            </div>
+                        </div>
+
+                        {/* LIABILITAS & EKUITAS */}
+                        <div className="bg-white/30 rounded-3xl p-6 border border-white/50 flex flex-col justify-between">
+                            <div>
+                                <h3 className="text-center font-black tracking-widest text-black/40 text-sm mb-6 border-b-2 border-black/10 pb-2">KEWAJIBAN & EKUITAS</h3>
+                                <ReportRow isHeader={true} label="" />
+                                <ReportRow label="Utang (Kewajiban)" valLala={dataLala.utang} valAzzam={dataAzzam.utang} />
+                                <ReportRow label="Kekayaan Bersih (Ekuitas)" valLala={dataLala.ekuitas} valAzzam={dataAzzam.ekuitas} />
+                            </div>
+                            <div className="mt-6 pt-4 border-t-2 border-black/10">
+                                <ReportRow label="TOTAL PASIVA" valLala={dataLala.utang + dataLala.ekuitas} valAzzam={dataAzzam.utang + dataAzzam.ekuitas} isBold={true} />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="text-center mt-6 text-xs font-bold text-black/40 tracking-wider">
+                        RUMUS NERACA SEIMBANG: TOTAL ASET = TOTAL PASIVA
+                    </div>
+                </div>
+            );
+        };
+
+        // 5. ARUS KAS
+        const TabArusKas = ({ dataLala, dataAzzam }) => {
+            return (
+                <div className="glass-panel p-6 md:p-10 max-w-4xl mx-auto">
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl font-extrabold tracking-tight">Laporan Arus Kas</h2>
+                        <p className="text-black/50 font-medium mt-2">Rekam jejak aliran uang tunai nyata yang masuk dan keluar.</p>
+                    </div>
+
+                    <div className="bg-white/30 rounded-3xl p-6 border border-white/50">
+                        <ReportRow isHeader={true} label="ARUS KAS" />
+                        <ReportRow label="Arus Kas Masuk" valLala={dataLala.arusMasuk} valAzzam={dataAzzam.arusMasuk} />
+                        <ReportRow label="Arus Kas Keluar" valLala={dataLala.arusKeluar} valAzzam={dataAzzam.arusKeluar} />
+                        
+                        <div className="mt-8 pt-6 border-t-4 border-black/10">
+                            <div className="flex justify-between items-center">
+                                <div className="flex-1 text-center font-extrabold text-3xl text-pink-600">{formatIDR(dataLala.kas)}</div>
+                                <div className="flex-1 text-center font-black tracking-widest text-black/80 text-sm">SALDO KAS AKHIR</div>
+                                <div className="flex-1 text-center font-extrabold text-3xl text-blue-600">{formatIDR(dataAzzam.kas)}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Render App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+```eof
